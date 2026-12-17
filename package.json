@@ -2,5 +2,10 @@
   "name": "study",
   "version": "2.0.0",
   "type": "module",
-  "dependencies": { "pg": "^8.11.0" }
+  "dependencies": {
+    "pg": "^8.11.0"
+  },
+  "scripts": {
+    "start": "node railway.js"
+  }
 }

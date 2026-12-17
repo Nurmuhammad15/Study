@@ -1171,7 +1171,7 @@ async function getMedia() {
   // 🔥 HAR DOIM KAMERA VA MIKROFON SO'RAYMIZ (o'quvchi uchun ham)
   try {
     localStream = await navigator.mediaDevices.getUserMedia({
-      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: 'user' } },
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: 'user' } },
       audio: {
         echoCancellation: { ideal: true },
         noiseSuppression: { ideal: true },
@@ -1218,7 +1218,7 @@ async function requestCamAccess() {
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: 'user' } }
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: 'user' } }
       });
     } catch(eInner) {
       // Ba'zi kompyuter kameralari facingMode'ni umuman qo'llab-quvvatlamaydi
@@ -1235,8 +1235,8 @@ async function requestCamAccess() {
       const pc = p.pc;
       const sender = pc.getSenders().find(s => s.track?.kind === 'video');
       try {
-        if (sender) { await sender.replaceTrack(vTrack); limitVideoBitrate(sender, 450); }
-        else        { limitVideoBitrate(pc.addTrack(vTrack, localStream), 450); }
+        if (sender) { await sender.replaceTrack(vTrack); limitVideoBitrate(sender); }
+        else        { limitVideoBitrate(pc.addTrack(vTrack, localStream)); }
       } catch(e) { console.warn('cam track replace:', e); }
     }
 
@@ -1343,7 +1343,7 @@ async function toggleScreen() {
     const track = screenStream.getVideoTracks()[0];
     Object.values(peers).forEach(p => {
       const sender = p.pc?.getSenders().find(s => s.track?.kind === 'video');
-      if (sender) { sender.replaceTrack(track); limitVideoBitrate(sender, 900); }
+      if (sender) { sender.replaceTrack(track); limitVideoBitrate(sender, videoKbps(true)); }
     });
     track.onended = stopScreen;
     screenSharing = true;
@@ -1362,7 +1362,7 @@ function stopScreen() {
     if (camTrack) {
       Object.values(peers).forEach(p => {
         const sender = p.pc?.getSenders().find(s => s.track?.kind === 'video');
-        if (sender) { sender.replaceTrack(camTrack); limitVideoBitrate(sender, 450); }
+        if (sender) { sender.replaceTrack(camTrack); limitVideoBitrate(sender); }
       });
     }
   }
@@ -1477,15 +1477,26 @@ function startPeer() {
 
 // Video oqimi uchun maksimal bitreytni cheklaydi — sekin internet yoki
 // TURN orqali o'tayotgan aloqada tasvir "laguvchi" bo'lib qolmasligi uchun.
-function limitVideoBitrate(sender, kbps = 450) {
+function videoKbps(screen) {
+  // Har kimga alohida oqim ketadi, shuning uchun umumiy tezlik bo'linadi
+  const n = Math.max(1, Object.values(peers).filter(p => p.pc).length);
+  return screen ? Math.max(600, Math.min(2500, 4000 / n)) : Math.max(350, Math.min(1500, 3000 / n));
+}
+
+function limitVideoBitrate(sender, kbps = videoKbps(!!screenStream)) {
   if (!sender) return;
   try {
     const params = sender.getParameters();
     if (!params.encodings || !params.encodings.length) params.encodings = [{}];
-    params.encodings[0].maxBitrate   = kbps * 1000;
-    params.encodings[0].maxFramerate = 24;
+    params.encodings[0].maxBitrate   = Math.round(kbps * 1000);
+    params.encodings[0].maxFramerate = 30;
     sender.setParameters(params).catch(() => {});
   } catch(e) {}
+}
+
+function applyBitrates() {
+  Object.values(peers).forEach(p => p.pc?.getSenders()
+    .filter(x => x.track?.kind === 'video').forEach(x => limitVideoBitrate(x)));
 }
 
 // Har bir hamkasb (peer) uchun RTCPeerConnection yaratadi yoki
@@ -1603,7 +1614,7 @@ async function handleSignal(fromId, type, payload) {
     if (!localStream || localStream.getTracks().length === 0) {
       try {
         localStream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: 'user' } },
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: 'user' } },
           audio: true
         });
         camOn = true; micOn = true;
@@ -1663,7 +1674,7 @@ async function connectToPeer(peerId) {
   if (myRole === 'student' && (!localStream || localStream.getTracks().length === 0)) {
     try {
       localStream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: { ideal: 'user' } },
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: 'user' } },
         audio: true
       });
       camOn = true;
@@ -1910,6 +1921,7 @@ function handleParticipants(list) {
     }
   });
 
+  applyBitrates();
   updateParticipants();
   rebuildGrid();
 }
