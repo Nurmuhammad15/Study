@@ -2739,10 +2739,9 @@ init();
   <div class="la-card">
     <h2>Dars yaratish</h2>
     <form id="la-form" class="la-card" style="padding:0;box-shadow:none">
-      <label>Dars nomi<input name="title" required maxlength="120"></label>
+      <label>Dars nomi<input name="title" maxlength="120"></label>
       <label>Parol (ixtiyoriy)<input name="password" type="password" minlength="4" maxlength="64" autocomplete="new-password"></label>
       <label>Havola muddati<select name="hours"><option value="2">2 soat</option><option value="4">4 soat</option><option value="8">8 soat</option><option value="24">24 soat</option></select></label>
-      <label>Ustoz kodi<input name="code" type="password" required></label>
       <button class="la-btn">Yaratish</button>
     </form>
     <div id="la-links" class="la-card" style="padding:0;box-shadow:none" hidden>
@@ -2810,8 +2809,7 @@ init();
     e.preventDefault();
     const f = e.target, btn = f.querySelector('button');
     btn.disabled = true; $('la-err1').textContent = '';
-    const d = await api('create', { title: f.title.value, password: f.password.value, hours: +f.hours.value },
-                        { 'X-Admin-Secret': f.code.value });
+    const d = await api('create', { title: f.title.value, password: f.password.value, hours: +f.hours.value });
     btn.disabled = false;
     if (!d.ok) { $('la-err1').textContent = d.msg; return; }
     const link = t => `${location.origin}/${d.roomId}?token=${t}`;

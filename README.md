@@ -1,6 +1,6 @@
 ## Saytdan dars yaratish
 
-Vercel Environment Variables (majburiy): `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_SECRET` (saytdagi "Ustoz kodi").
+Vercel Environment Variables (majburiy): `DATABASE_URL`, `SESSION_SECRET`.
 Ixtiyoriy: `CRON_SECRET`, `LESSON_CHAT_ID`.
 
 ---

@@ -1,7 +1,7 @@
 /** api/lesson.js — POST ?action=create | access */
 import pkg from 'pg';
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
-import { signRoomToken, generateRoomId, verifyAdminSecret } from './auth.js';
+import { signRoomToken, generateRoomId } from './auth.js';
 
 const pool = new pkg.Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 const sha = s => createHash('sha256').update(s).digest('hex');
@@ -22,7 +22,7 @@ ALTER TABLE rooms ADD COLUMN IF NOT EXISTS locked_until timestamptz;`;
 export default async function handler(req, res) {
   const fail = (code, msg, extra = {}) => res.status(code).json({ ok: false, msg, ...extra });
   if (req.method !== 'POST') return fail(405, 'POST only');
-  if (!process.env.SESSION_SECRET || !process.env.ADMIN_SECRET) return fail(500, 'Server sozlanmagan');
+  if (!process.env.SESSION_SECRET) return fail(500, 'Server sozlanmagan');
   const b = req.body || {};
   let db;
   try {
@@ -30,11 +30,12 @@ export default async function handler(req, res) {
     await db.query(SCHEMA);
 
     if (req.query.action === 'create') {
-      if (!verifyAdminSecret(req)) return fail(403, "Ustoz kodi noto'g'ri");
-      const title = String(b.title || '').replace(/[<>]/g, '').trim().slice(0, 120);
+      const { rows: [{ n }] } = await db.query("SELECT count(*)::int AS n FROM rooms WHERE created_at > now() - interval '1 hour'");
+      if (n >= 30) return fail(429, "Juda ko'p dars yaratildi. Keyinroq urinib ko'ring");
+      const title = String(b.title || '').replace(/[<>]/g, '').trim().slice(0, 120) || 'Dars';
       const hours = Number(b.hours);
       const password = String(b.password || '');
-      if (!title || ![2, 4, 8, 24].includes(hours)) return fail(400, "Ma'lumot noto'g'ri");
+      if (![2, 4, 8, 24].includes(hours)) return fail(400, "Ma'lumot noto'g'ri");
       if (password && (password.length < 4 || password.length > 64)) return fail(400, 'Parol: 4–64 belgi');
 
       const id = generateRoomId();
