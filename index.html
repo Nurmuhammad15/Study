@@ -930,8 +930,13 @@ function placeTextInput(x, y) {
   const area = document.getElementById('board-area');
   const tb = area.querySelector('.board-toolbar');
   ti.style.display = 'block';
-  ti.style.left = x + 'px';
-  ti.style.top = (y + tb.offsetHeight) + 'px';
+  // doska koordinatasini ekrandagi nuqtaga o'tkazamiz
+  const r = canvas.getBoundingClientRect(), a = area.getBoundingClientRect();
+  const k = Math.min(r.width / BOARD_W, r.height / BOARD_H) || 1;
+  ti.style.left = (r.left - a.left + (r.width - BOARD_W * k) / 2 + x * k) + 'px';
+  ti.style.top  = (r.top - a.top + (r.height - BOARD_H * k) / 2 + y * k) + 'px';
+  ti.dataset.x = x;
+  ti.dataset.y = y;
   ti.style.fontSize = Math.max(14, brushSize * 4) + 'px';
   ti.style.color = brushColor;
   ti.value = '';
@@ -943,8 +948,8 @@ function commitText() {
   if (!ti.value.trim()) { ti.style.display = 'none'; textActive = false; return; }
   const area = document.getElementById('board-area');
   const tb = area.querySelector('.board-toolbar');
-  const x = parseInt(ti.style.left);
-  const y = parseInt(ti.style.top) - tb.offsetHeight;
+  const x = Number(ti.dataset.x);
+  const y = Number(ti.dataset.y);
   saveHistory();
   ctx.fillStyle = brushColor;
   ctx.font = `${Math.max(14, brushSize * 4)}px -apple-system, sans-serif`;
@@ -2750,6 +2755,7 @@ init();
 /* Katta oyna: tasvir kesilmaydi va juda katta bo'lmaydi */
 #main-stage .vtile{width:100%;height:100%;max-width:960px;margin:0 auto}
 #main-stage .vtile video{object-fit:contain}
+#board-canvas{max-width:960px}
 #la-open{position:fixed;top:16px;right:16px;z-index:9001}
 </style>
 
