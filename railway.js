@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const page = readFileSync(new URL('./index.html', import.meta.url));
 const { headers } = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url))).headers[0];
 const api = {};
-for (const n of ['lesson', 'room', 'signal']) api['/api/' + n] = (await import(`./api/${n}.js`)).default;
+for (const n of ['lesson', 'room', 'signal', 'ice']) api['/api/' + n] = (await import(`./api/${n}.js`)).default;
 
 http.createServer(async (req, res) => {
   headers.forEach(h => res.setHeader(h.key, h.value));

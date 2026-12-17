@@ -1388,10 +1388,6 @@ const ICE_SERVERS = [
   { urls: 'stun:stun2.l.google.com:19302' },
   { urls: 'stun:stun3.l.google.com:19302' },
   { urls: 'stun:stun4.l.google.com:19302' },
-  { urls: 'stun:openrelay.metered.ca:80' },
-  { urls: 'turn:openrelay.metered.ca:80',  username:'openrelayproject', credential:'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443', username:'openrelayproject', credential:'openrelayproject' },
-  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username:'openrelayproject', credential:'openrelayproject' },
 ];
 
 let signalSince = 0;
@@ -1464,7 +1460,16 @@ class DCAdapter {
   }
 }
 
-function startPeer() {
+async function loadIce() {
+  try {
+    const r = await fetch('/api/ice', { headers: { 'X-Room-Token': roomToken } });
+    const d = await r.json();
+    if (d.ok) ICE_SERVERS.push(...d.ice);
+  } catch(e) {}
+}
+
+async function startPeer() {
+  await loadIce();
   // Peer ID hech qanday tashqi serverga bog'liq bo'lmagan holda,
   // shu yerning o'zida generatsiya qilinadi.
   myPeerId = (myRole === 'teacher' ? 'tr-' : 'st-') + peerRoomId + '-' + Math.random().toString(36).slice(2,8);
