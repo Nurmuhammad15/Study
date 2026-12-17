@@ -5,7 +5,8 @@
  */
 import { createHmac, randomBytes } from 'crypto';
 
-const SECRET = process.env.SESSION_SECRET || 'study-secret-must-change-2024';
+const SECRET = process.env.SESSION_SECRET;
+if (!SECRET) throw new Error('SESSION_SECRET is not set');
 const ROOM_TTL = 24 * 60 * 60 * 1000; // 24 soat
 
 export function signRoomToken(payload) {
@@ -52,7 +53,8 @@ export function requireRoomToken(req, res, allowedRole = null) {
 // Admin token — faqat bot uchun (ADMIN_SECRET env var)
 export function verifyAdminSecret(req) {
   const secret = req.headers['x-admin-secret'] || '';
-  const expected = process.env.ADMIN_SECRET || 'admin-secret-change-me';
+  const expected = process.env.ADMIN_SECRET;
+  if (!expected) return false;
   if (secret.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < secret.length; i++) diff |= secret.charCodeAt(i) ^ expected.charCodeAt(i);

@@ -30,6 +30,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/lesson",
+      "destination": "/api/lesson.js"
+    },
+    {
       "source": "/api/webhook",
       "destination": "/api/webhook.py"
     },

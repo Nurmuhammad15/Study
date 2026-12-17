@@ -2155,7 +2155,8 @@ async function leaveRoom() {
   const token = roomToken;
   stopAllMedia();
   if (token && pid) {
-    navigator.sendBeacon('/api/room?action=leave&room_token=' + encodeURIComponent(token), new Blob([JSON.stringify({peer_id:pid})],{type:'application/json'}));
+    const end = myRole === 'teacher' ? '&end=1' : '';
+    navigator.sendBeacon('/api/room?action=leave' + end + '&room_token=' + encodeURIComponent(token), new Blob([JSON.stringify({peer_id:pid})],{type:'application/json'}));
   }
   showError('', myRole==='teacher'?'Dars yakunlandi':'Darsdan chiqdingiz', myRole==='teacher'?"Dars muvaffaqiyatli o'tkazildi.":"Qaytish uchun havoladan foydalaning.");
 }
@@ -2210,10 +2211,14 @@ function updateParticipants() {
       </div>
       ${isTeacher ? '<div class="part-badge">USTOZ</div>' : ''}
       ${canManage ? `<div class="part-actions">
-        <button class="part-action-btn part-action-promote" onclick="promoteToTeacher('${p.peer_id}','${esc(p.name)}')">Ustoz</button>
-        <button class="part-action-btn part-action-kick" onclick="confirmKick('${p.peer_id}','${esc(p.name)}')">Chiqar</button>
+        <button class="part-action-btn part-action-promote">Ustoz</button>
+        <button class="part-action-btn part-action-kick">Chiqar</button>
       </div>` : ''}
     `;
+    if (canManage) {
+      div.querySelector('.part-action-promote').onclick = () => promoteToTeacher(p.peer_id, p.name);
+      div.querySelector('.part-action-kick').onclick = () => confirmKick(p.peer_id, p.name);
+    }
     list.appendChild(div);
   });
   document.getElementById('room-sub').textContent = `${all.length} ishtirokchi`;
@@ -2231,10 +2236,11 @@ function confirmKick(peerId, name) {
       <p><strong>${esc(name)}</strong> ni darsdan chiqarmoqchimisiz?</p>
       <div class="kick-confirm-actions">
         <button class="kick-confirm-no" onclick="document.getElementById('kick-confirm-dialog').remove()">Bekor</button>
-        <button class="kick-confirm-yes" onclick="kickParticipant('${peerId}','${esc(name)}')">Ha, chiqar</button>
+        <button class="kick-confirm-yes">Ha, chiqar</button>
       </div>
     </div>
   `;
+  dlg.querySelector('.kick-confirm-yes').onclick = () => kickParticipant(peerId, name);
   document.body.appendChild(dlg);
 }
 
@@ -2711,6 +2717,114 @@ window.addEventListener('beforeunload', () => {
 });
 
 init();
+</script>
+<style>
+.la{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:rgba(26,32,53,.4)}
+.la[hidden],.la [hidden]{display:none}
+.la-card{width:min(420px,100%);max-height:100%;overflow:auto;display:grid;gap:16px;padding:24px;border-radius:16px;background:var(--card);box-shadow:0 16px 48px rgba(26,32,53,.18)}
+.la-card h2{font-size:20px}
+.la-card label{display:grid;gap:8px;font-size:13px;color:var(--text2)}
+.la-card input,.la-card select{height:44px;padding:0 12px;border:1px solid var(--border2);border-radius:8px;font:inherit;font-size:16px;color:var(--text);background:var(--card)}
+.la-btn{height:44px;padding:0 16px;border:0;border-radius:8px;background:var(--accent3);color:#fff;font:600 14px inherit;cursor:pointer}
+.la-btn.ghost{background:var(--bg2);color:var(--text)}
+.la-btn:disabled{opacity:.5}
+.la-row{display:flex;gap:8px}.la-row input{flex:1;min-width:0}
+.la-err{min-height:16px;font-size:13px;color:#b91c1c}
+#la-open{position:fixed;top:16px;right:16px;z-index:999}
+</style>
+
+<button id="la-open" class="la-btn" hidden>Dars yaratish</button>
+
+<div class="la" id="la-create" hidden role="dialog" aria-modal="true" aria-label="Dars yaratish">
+  <div class="la-card">
+    <h2>Dars yaratish</h2>
+    <form id="la-form" class="la-card" style="padding:0;box-shadow:none">
+      <label>Dars nomi<input name="title" required maxlength="120"></label>
+      <label>Parol (ixtiyoriy)<input name="password" type="password" minlength="4" maxlength="64" autocomplete="new-password"></label>
+      <label>Havola muddati<select name="hours"><option value="2">2 soat</option><option value="4">4 soat</option><option value="8">8 soat</option><option value="24">24 soat</option></select></label>
+      <label>Ustoz kodi<input name="code" type="password" required></label>
+      <button class="la-btn">Yaratish</button>
+    </form>
+    <div id="la-links" class="la-card" style="padding:0;box-shadow:none" hidden>
+      <label>Ustoz havolasi (hech kimga bermang)<span class="la-row"><input id="la-t" readonly><button type="button" class="la-btn ghost" data-copy="la-t">Nusxa</button></span></label>
+      <label>O'quvchi havolasi<span class="la-row"><input id="la-s" readonly><button type="button" class="la-btn ghost" data-copy="la-s">Nusxa</button></span></label>
+      <a id="la-go" class="la-btn" style="display:grid;place-items:center;text-decoration:none">Darsga kirish</a>
+    </div>
+    <div class="la-err" id="la-err1" role="alert"></div>
+    <button type="button" class="la-btn ghost" id="la-close">Yopish</button>
+  </div>
+</div>
+
+<div class="la" id="la-gate" hidden>
+  <form class="la-card" id="la-pass">
+    <h2>Darsga kirish</h2>
+    <label id="la-pass-field" hidden>Parol<input name="password" type="password" maxlength="64"></label>
+    <div class="la-err" id="la-err2" role="alert"></div>
+    <button class="la-btn" id="la-enter" hidden>Kirish</button>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const token = new URLSearchParams(location.search).get('token');
+  const rid = location.pathname.slice(1);
+
+  async function api(action, body, headers = {}) {
+    try {
+      const r = await fetch('/api/lesson?action=' + action, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+      return await r.json();
+    } catch { return { ok: false, msg: "Server bilan aloqa yo'q" }; }
+  }
+
+  async function access(password) {
+    $('la-err2').textContent = 'Tekshirilmoqda...';
+    const d = await api('access', { roomId: rid, token, password });
+    $('la-err2').textContent = d.ok ? '' : d.msg;
+    if (d.needPassword) { $('la-pass-field').hidden = $('la-enter').hidden = false; return; }
+    if (!d.ok) return;
+    // roomToken, myRole, enterRoom — из основного скрипта
+    roomToken = d.session; myRole = d.role;
+    try {
+      const info = await (await fetch('/api/room?action=info', { headers: { 'X-Room-Token': roomToken } })).json();
+      if (!info.ok) { $('la-err2').textContent = info.msg; return; }
+      $('la-gate').hidden = true;
+      await enterRoom(info);
+    } catch { $('la-err2').textContent = "Server bilan aloqa yo'q"; }
+  }
+
+  if (token && rid) {
+    $('login-page').style.display = 'none';
+    $('la-gate').hidden = false;
+    $('la-pass').onsubmit = e => { e.preventDefault(); access(e.target.password.value); };
+    access('');
+    return;
+  }
+  if (location.search) return; // старые ссылки ?t= и ?s=
+
+  $('la-open').hidden = false;
+  $('la-open').onclick = () => { $('la-create').hidden = false; };
+  $('la-close').onclick = () => { $('la-create').hidden = true; };
+  $('la-form').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, btn = f.querySelector('button');
+    btn.disabled = true; $('la-err1').textContent = '';
+    const d = await api('create', { title: f.title.value, password: f.password.value, hours: +f.hours.value },
+                        { 'X-Admin-Secret': f.code.value });
+    btn.disabled = false;
+    if (!d.ok) { $('la-err1').textContent = d.msg; return; }
+    const link = t => `${location.origin}/${d.roomId}?token=${t}`;
+    $('la-t').value = link(d.teacher); $('la-s').value = link(d.student);
+    $('la-go').href = link(d.teacher);
+    f.hidden = true; $('la-links').hidden = false;
+  };
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
+    const inp = $(b.dataset.copy);
+    try { await navigator.clipboard.writeText(inp.value); b.textContent = 'Olindi'; }
+    catch { inp.select(); }
+  });
+})();
 </script>
 </body>
 </html>

@@ -34,12 +34,14 @@ export default async function handler(req, res) {
         title text NOT NULL,
         teacher_name text NOT NULL,
         teacher_token text NOT NULL,
+        student_token text,
         scheduled_at timestamptz,
         is_active boolean DEFAULT false,
         peer_room_id text,
         created_at timestamptz DEFAULT now(),
         expires_at timestamptz DEFAULT now() + interval '24 hours'
       );
+      ALTER TABLE rooms ADD COLUMN IF NOT EXISTS student_token text;
       CREATE TABLE IF NOT EXISTS room_participants (
         id serial primary key,
         room_id text REFERENCES rooms(id) ON DELETE CASCADE,
@@ -190,7 +192,7 @@ export default async function handler(req, res) {
 
     // ── Xonadan chiqish ───────────────────────────────────────
     if (action === 'leave' && req.method === 'POST') {
-      const token = req.headers['x-room-token'] || '';
+      const token = req.headers['x-room-token'] || req.query.room_token || '';
       const user  = verifyRoomToken(token);
       if (!user) { res.status(401).end(); return; }
 
@@ -201,7 +203,7 @@ export default async function handler(req, res) {
       );
 
       // Agar ustoz chiqsa — xonani yopish va link ni o'chirish
-      if (user.role === 'teacher') {
+      if (user.role === 'teacher' && req.query.end === '1') {
         await client.query(
           'UPDATE rooms SET is_active=false, expires_at=now() WHERE id=$1',
           [user.room_id]

@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler
 
 BOT_TOKEN      = os.environ.get("BOT_TOKEN", "")
 DB_URL         = os.environ.get("DATABASE_URL", "")
-SESSION_SECRET = os.environ.get("SESSION_SECRET", "study-secret-2024")
+SESSION_SECRET = os.environ["SESSION_SECRET"]
 SITE_URL       = os.environ.get("SITE_URL", "https://study-zeta-neon.vercel.app")
 CRON_SECRET    = os.environ.get("CRON_SECRET", "")
 
